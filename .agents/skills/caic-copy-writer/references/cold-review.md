@@ -14,13 +14,13 @@ Load this when copy you drafted is about to leave the machine, or when a workflo
 | [caic-review](../../caic-review/SKILL.md), orchestrating | Beside the passes, when the diff changes shipped copy, per [review-passes.md](../../caic-review/references/review-passes.md#start-the-cold-copy-reviewers) | Each changed type, at most three |
 | caic-review, posting | Before an authorized GitHub post, per [reviewing-a-pr.md](../../caic-review/references/reviewing-a-pr.md#posting-the-review) | 14 |
 
-Not for plans, commit bodies, conversation replies, or a type 14 self-review hand-back, which keeps the in-context re-read in [review-comments.md](review-comments.md#gate).
+Not for plans, commit bodies, or conversation replies. A review that isn't posted, such as a self-review hand-back or findings returned in the conversation, keeps the in-context re-read in [review-comments.md](review-comments.md#gate).
 
 ## Pass three arguments, and nothing else
 
-1. **The copy**, saved to a scratch file outside the repo with a neutral name, `<scratch>/copy.md`. Never pass the draft's own path: its slug can carry an issue number. For source copy (types 1 and 12), pass `path:start-end` instead. When the copy lives in a repo file, put `File: <path>` above it, so the reviewer can resolve its relative links.
+1. **The copy**, saved to a scratch file outside the repo with a neutral name, `<scratch>/copy.md`. Never pass the draft's own path: its slug can carry an issue number. For source copy (types 1 and 12), pass one or more `path:start-end` ranges instead, and the reviewer reads each at the ref. When the copy lives in a repo file, put `File: <path>` above it, so the reviewer can resolve its relative links.
 2. **The type number** from the [writer's table](../SKILL.md#which-kind-of-copy).
-3. **The ref** links resolve against: `main` for an issue or amendment, the PR head SHA for a PR description or a posted review, and the commit the copy ships in for repo files. Pass `worktree` when the linked files have uncommitted changes.
+3. **The ref** links resolve against: `main` for an issue or amendment, the PR head SHA for a PR description or a posted review (`<base>...<head>` when the PR's base isn't `main`, such as a stacked layer), and the commit the copy ships in for repo files. Pass `worktree` when the linked files have uncommitted changes.
 
 `caic-review`'s orchestrator adds a fourth, `cold-only`, because its tone & docs pass already runs the rules.
 

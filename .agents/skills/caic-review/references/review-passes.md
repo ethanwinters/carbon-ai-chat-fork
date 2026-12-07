@@ -44,12 +44,12 @@ When the diff changes copy that ships, also start the [cold copy reviewers](#sta
 
 The tone & docs pass holds the diff's copy to its type rules, but it reads with the diff and the requirement open. A cold copy reviewer, [caic-copy-reviewer](../../caic-copy-reviewer/SKILL.md), reads the copy as its reader meets it. You, the orchestrator, start them beside the passes; a pass never does. Prepare the arguments per [cold-review.md](../../caic-copy-writer/references/cold-review.md).
 
-- **One reviewer per changed copy type, at most three.** Group a type's changed surfaces into one copy file, by path and range. Past three types, take the three with the most changed copy and list the rest under **Not verified**.
+- **One reviewer per changed copy type, at most three.** Group a type's changed surfaces into one argument: a copy file with a `File: <path>` line above each surface, or for types 1 and 12, a list of `path:start-end` ranges. Past three types, take the three with the most changed copy and list the rest under **Not verified**.
 - **Skip types 2 and 7.** The code and spec-conformance passes already read internal comments and agent guidance with their readers' surroundings.
 - **Pass `cold-only`**, so the reviewer skips the rules pass that tone & docs already runs. Pass the copy, never the diff.
 - **They run one at a time in Claude Code.** Each holds your turn until its findings return.
 - **Merge their findings at synthesis.** They join the passes' findings at refute and synthesis, merged by the same root-cause test, so a tone & docs finding on the same words is a duplicate. The round returns them as its own, and they count toward the [stop rules](self-review-loop.md#stop-at-the-first-rule-that-holds) like any pass's. The caller steps in cold-review.md don't apply here: no restatement check, no re-run, no hand-back line. In a self-review, the next round is the re-run.
-- **Every round starts them again** with the same arguments. Nothing from an earlier round's copy review reaches them.
+- **Every round starts them again**, with arguments rebuilt from the current diff. Nothing from an earlier round's copy review reaches them.
 - **If you can't start them**, because the host has no nested spawn or you are a round reviewer at the depth limit, run the reviewer's steps in place with `cold-only`, every round. List each under **Checked** as "Cold copy review, type N: Same-context review, not cold". You hold the diff and the requirement, so that read is never cold.
 
 ## Brief every pass the same way

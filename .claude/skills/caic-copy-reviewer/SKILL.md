@@ -15,12 +15,12 @@ Otherwise you are the reviewer. You read one piece of copy the way its reader me
 
 The arguments are on the last line of this file, in this order. If that line still shows a literal placeholder, take them from the message that started you.
 
-1. **The copy**: a file such as `<scratch>/copy.md`, or `path:start-end` for source copy (types 1 and 12). A `File: <path>` line above part of a copy file names the repo file that part lives in.
+1. **The copy**: a file such as `<scratch>/copy.md`, or one or more `path:start-end` ranges for source copy (types 1 and 12), each read at the ref. A `File: <path>` line above part of a copy file names the repo file that part lives in.
 2. **The type number**, 1 to 14.
-3. **The ref** links resolve against: `main`, a PR head SHA, a commit, or `worktree` for files on disk.
+3. **The ref** links resolve against: `main`, a PR head SHA, a `<base>...<head>` range for a PR, a commit, or `worktree` for files on disk.
 4. **`cold-only`**, optional: skip the rules pass.
 
-If the copy, the type, or the ref is missing, return "Can't review: missing <argument>" and stop.
+If the copy, the type, or the ref is missing, return "Can't review: missing <argument>. Start me per cold-review.md in caic-copy-writer's references." and stop.
 
 ## Ground rules
 
@@ -33,7 +33,7 @@ If the copy, the type, or the ref is missing, return "Can't review: missing <arg
 
 Find the type's rules file by its number in the [writer's table](../caic-copy-writer/SKILL.md#which-kind-of-copy). Read only that table there; the rest of that file is for writers. In the type's rules file, the **The reader arrives with:** line above its Related guidance footer is everything the reader holds besides the copy.
 
-For types 8 and 9 the reader has the diff. Read it with `git show <ref>` for a commit, or `git diff main...<ref>` for a PR, unless the copy names another base. A name that appears in the diff counts as given; what it does still needs saying if the copy leans on it.
+For types 8 and 9 the reader has the diff. Read it with `git show <ref>` for a commit, `git diff <base>...<head>` when the ref is a range, or `git diff main...<ref>` for a PR head alone. Resolve the copy's links at the head. A name that appears in the diff counts as given; what it does still needs saying if the copy leans on it.
 
 ## 2. Restate from the copy alone
 
