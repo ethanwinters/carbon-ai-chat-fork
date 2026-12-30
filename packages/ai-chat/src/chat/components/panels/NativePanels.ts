@@ -182,6 +182,10 @@ class NativePanels extends NativeChatView {
       (state) => state.config.public.disclaimer,
       (value) => {
         this.disclaimer = value;
+        // The next one may have other terms, so it must be read again.
+        if (!value?.isOn) {
+          this.hasReadDisclaimer = false;
+        }
       }
     );
     this.selectStore(
