@@ -25,6 +25,8 @@ export class HeadlessReasoningObserver {
   private unsubscribeView: () => void;
   private restartCount: number;
   private reconciledIDs?: readonly string[];
+  /** While the chat restarts, the items of the conversation it's leaving. */
+  private retiredIDs?: ReadonlySet<string>;
 
   constructor(
     private manager: ServiceManager,
@@ -51,13 +53,19 @@ export class HeadlessReasoningObserver {
       this.restartCount = this.manager.restartCount;
     }
     const state = this.manager.store.getState();
+    const { localMessageIDs } = state.assistantMessageState;
+    this.reconciledIDs = localMessageIDs;
     // Restart cleanup can publish while the old visible maps are still present.
+    // The new conversation's welcome arrives before the restart ends, so it
+    // gets its session now: a mounted view fires it now, and only once.
     if (state.isRestarting) {
-      this.sessions.clear();
-      return { state, ids: [] as string[] };
+      this.retiredIDs ??= new Set(localMessageIDs);
+    } else {
+      this.retiredIDs = undefined;
     }
-    const ids = state.assistantMessageState.localMessageIDs;
-    this.reconciledIDs = ids;
+    const ids = this.retiredIDs
+      ? localMessageIDs.filter((id) => !this.retiredIDs.has(id))
+      : localMessageIDs;
     const visible = new Set(ids);
     for (const id of this.sessions.keys()) {
       if (!visible.has(id) || !state.allMessageItemsByID[id]) {
@@ -69,7 +77,8 @@ export class HeadlessReasoningObserver {
         this.sessions.set(id, { fired: new Set() });
       }
     }
-    return { state, ids };
+    // With no view, items wait for the restart to end.
+    return { state, ids: state.isRestarting ? [] : ids };
   }
 
   dispose() {
