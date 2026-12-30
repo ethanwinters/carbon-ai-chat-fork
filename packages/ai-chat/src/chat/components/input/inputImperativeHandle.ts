@@ -23,7 +23,8 @@ type InputImperativeSurface = Pick<
 
 function createInputImperativeHandle(
   getPromptLine: () => InputImperativeSurface | null,
-  latchRich: () => void
+  latchRich: () => void,
+  focusOnceEnabled: () => void
 ): InputFunctions {
   return {
     requestFocus: () => {
@@ -34,7 +35,9 @@ function createInputImperativeHandle(
       }
       // A disabled input can't take focus but is still the place focus
       // belongs, so it reports true without moving focus.
-      if (!promptLine.disabled) {
+      if (promptLine.disabled) {
+        focusOnceEnabled();
+      } else {
         promptLine.focus();
       }
       return true;

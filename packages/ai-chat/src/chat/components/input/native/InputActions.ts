@@ -7,7 +7,7 @@
  *  @license
  */
 
-import { html, nothing } from 'lit';
+import { html, nothing, type PropertyValues } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
@@ -80,6 +80,14 @@ class InputActions extends NativeChatView {
   /** Actions that always stay in the row. */
   private get fixed() {
     return this.actions.filter((action) => action.fixed);
+  }
+
+  protected willUpdate(changed: PropertyValues<InputActions>) {
+    // The two layouts list different actions, so a menu open in one must not
+    // carry over to the other.
+    if (changed.has('expanded')) {
+      this.open = false;
+    }
   }
 
   protected updated() {

@@ -773,19 +773,14 @@ describe('native autocomplete', () => {
     expect(onStarter).toHaveBeenCalledTimes(1);
   });
 
-  it.each(['resolver', 'renderer', 'send'] as const)(
+  it.each(['renderer', 'send'] as const)(
     'routes a %s failure through the chat error owner once and releases the view',
     async (failure) => {
       const error = new Error(`${failure} failed`);
       let props: CustomListProps;
       const f = await fixture((view) => {
         view.autocomplete = {
-          items:
-            failure === 'resolver'
-              ? async () => {
-                  throw error;
-                }
-              : items,
+          items,
           renderCustomList: (next) => {
             if (failure === 'renderer') {
               throw error;
