@@ -499,7 +499,11 @@ class UpsertWorkflow {
       return;
     }
     const committedResult = this.serviceManager.store.getState()
-      .allMessagesByID[messageID] as MessageResponse;
+      .allMessagesByID[messageID] as MessageResponse | undefined;
+    // A removed chat's store is closed, so it takes no new message.
+    if (!committedResult) {
+      return;
+    }
     stamp.eventMessage = committedResult;
     stamp.eventHoldFromIndex = holdFromIndex;
     stamp.originalLocalIDs = originalLocalIDs;

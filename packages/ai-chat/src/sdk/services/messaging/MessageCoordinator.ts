@@ -125,12 +125,45 @@ class MessageCoordinator {
     this.presentation?.openHomeScreen?.();
   }
 
+  /**
+   * What the chat's own work did to the view's loading counters while no view
+   * was attached. A view that leaves mid-load keeps its raised counter for the
+   * next one, which would never see the load end.
+   */
+  private missedLoading = { hydration: 0, message: 0, messageReset: false };
+
   changeHydrationCounter(amount: 1 | -1) {
-    this.presentation?.changeChatLoadingCounter?.(amount);
+    if (this.presentation) {
+      this.presentation.changeChatLoadingCounter?.(amount);
+    } else {
+      this.missedLoading.hydration += amount;
+    }
   }
 
   changeMessageLoadingCounter(amount: 1 | -1) {
-    this.presentation?.changeMessageLoadingCounter?.(amount);
+    if (this.presentation) {
+      this.presentation.changeMessageLoadingCounter?.(amount);
+    } else {
+      this.missedLoading.message += amount;
+    }
+  }
+
+  /** Brings a newly attached view's loading counters up to date. */
+  private applyMissedLoading() {
+    if (!this.presentation) {
+      return;
+    }
+    const { hydration, message, messageReset } = this.missedLoading;
+    this.missedLoading = { hydration: 0, message: 0, messageReset: false };
+    if (hydration) {
+      this.presentation.changeChatLoadingCounter?.(hydration);
+    }
+    if (messageReset) {
+      this.presentation.updateMessageLoadingCounter?.('reset');
+    }
+    if (message) {
+      this.presentation.changeMessageLoadingCounter?.(message);
+    }
   }
 
   markChatHydrated() {
@@ -142,7 +175,15 @@ class MessageCoordinator {
   }
 
   resetMessageLoadingCounter() {
-    this.presentation?.updateMessageLoadingCounter?.('reset');
+    if (this.presentation) {
+      this.presentation.updateMessageLoadingCounter?.('reset');
+    } else {
+      this.missedLoading = {
+        ...this.missedLoading,
+        message: 0,
+        messageReset: true,
+      };
+    }
   }
 
   resetStopButton() {
@@ -580,9 +621,10 @@ class MessageCoordinator {
     // Boot builds the coordinator before a view attaches, so the observer
     // normally starts here and lives as long as the chat.
     this.startReasoningObserver();
-    this.stopWatchingView = serviceManager.view?.subscribe(() =>
-      this.startReasoningObserver()
-    );
+    this.stopWatchingView = serviceManager.view?.subscribe(() => {
+      this.startReasoningObserver();
+      this.applyMissedLoading();
+    });
   }
 
   /**

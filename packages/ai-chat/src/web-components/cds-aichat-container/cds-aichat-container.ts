@@ -419,6 +419,11 @@ class ChatContainer extends FlattenedConfigElement {
       // still booting too.
       const destroys = Boolean(state.reuse && state.destroysOnUnmount?.());
       try {
+        // With its view gone, a chat that lives on fires the reasoning events
+        // the view hadn't. This one ends here, so it must not start.
+        if (!state.reuse || destroys) {
+          state.serviceManager?.messageCoordinator.disposeReasoningObserver();
+        }
         state.released.abort();
         const unmountApp = () => {
           this.viewStateProvider.setValue(undefined);
