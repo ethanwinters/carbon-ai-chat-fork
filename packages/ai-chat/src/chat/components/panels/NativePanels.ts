@@ -155,6 +155,8 @@ class NativePanels extends NativeChatView {
   private releaseOwner?: () => void;
   private requests = new Map<PanelName, PanelContentRequest>();
   private lastDisclaimerButton?: CDSButton;
+  /** The latest content revision, with what its panel content was built from. */
+  private revision?: { id: object; sources: readonly unknown[] };
 
   protected onViewConnected() {
     this.ownerGeneration += 1;
@@ -180,6 +182,10 @@ class NativePanels extends NativeChatView {
       (state) => state.config.public.disclaimer,
       (value) => {
         this.disclaimer = value;
+        // The next one may have other terms, so it must be read again.
+        if (!value?.isOn) {
+          this.hasReadDisclaimer = false;
+        }
       }
     );
     this.selectStore(
@@ -257,6 +263,12 @@ class NativePanels extends NativeChatView {
       this.releaseOwner = this.owner.subscribePanelContent(() =>
         this.requestUpdate()
       );
+    }
+    if (this.revision?.id !== this.inputs.contentRevision) {
+      this.revision = {
+        id: this.inputs.contentRevision,
+        sources: this.contentSources(),
+      };
     }
     const custom = deriveCustomPanelComposition(
       this.inputs.customPanelState.options
@@ -377,13 +389,38 @@ class NativePanels extends NativeChatView {
     );
   }
 
+  /** The state that React builds the panels' content from. */
+  private contentSources(): readonly unknown[] {
+    const {
+      customPanelState,
+      responsePanelState,
+      iFramePanelState,
+      viewSourcePanelState,
+    } = this.inputs;
+    return [
+      customPanelState.options.title,
+      responsePanelState.localMessageItem,
+      iFramePanelState.messageItem,
+      viewSourcePanelState.citationItem,
+      viewSourcePanelState.relatedSearchResult,
+    ];
+  }
+
   private frameOpen(name: PanelName, desired: boolean): boolean {
     const frame = this.frameFor(name);
+    // This update can arrive before React renders what the panels now show.
+    // Its revision then still names the content before that.
+    const isCurrent = shallowEqual(
+      this.revision.sources,
+      this.contentSources()
+    );
     // A higher frame closing can reactivate another. Commit the whole retained
     // update before either transition, so handlers can stay synchronous.
-    const committed = [...this.requests.keys()].every((panel) =>
-      this.owner.isPanelContentCommitted(panel, this.inputs.contentRevision)
-    );
+    const committed =
+      isCurrent &&
+      [...this.requests.keys()].every((panel) =>
+        this.owner.isPanelContentCommitted(panel, this.inputs.contentRevision)
+      );
     return !frame || committed ? desired : frame.open;
   }
 
