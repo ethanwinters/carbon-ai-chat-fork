@@ -9,6 +9,7 @@
 
 import { html, nothing } from 'lit';
 import { classMap } from 'lit/directives/class-map.js';
+import { ifDefined } from 'lit/directives/if-defined.js';
 import { ref } from 'lit/directives/ref.js';
 import { repeat } from 'lit/directives/repeat.js';
 import type CDSAIChatShell from '@carbon/ai-chat-components/es/components/chat-shell/src/shell.js';
@@ -218,7 +219,7 @@ export function renderShellLayout(
       class=${classMap(classes(container.className))}
       data-theme=${container.theme}
       dir=${container.dir}
-      data-namespace=${container.namespace}
+      data-namespace=${ifDefined(container.namespace)}
       role="region"
       aria-label=${container.label}
       ${ref(refs.container)}>
