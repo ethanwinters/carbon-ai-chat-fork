@@ -429,6 +429,12 @@ class HydrationService {
    * @param keepOpenState We can optionally just keep around if the chat is currently open or not.
    */
   async destroySession(keepOpenState: boolean) {
+    // A removed chat has no work left to stop, and its store takes no reset.
+    if (this.serviceManager.isShutdown) {
+      this.serviceManager.clearSavedState();
+      return;
+    }
+
     const { store } = this.serviceManager;
     this.serviceManager.messageCoordinator.cancelAllMessageRequests();
     this.serviceManager.inputActionsService.cancelPendingUploads();
