@@ -363,8 +363,9 @@ class NativeAutocomplete extends NativeChatView {
           if (lifetime.failedResults.has(state.items)) {
             const error = lifetime.failedResults.get(state.items);
             lifetime.failedResults.delete(state.items);
-            this.fail(lifetime, error);
-            return;
+            // A failed lookup reaches the page as an unhandled rejection. The
+            // list closes, and the next query asks again.
+            void Promise.reject(error);
           }
           this.setList(null);
           this.state = state;

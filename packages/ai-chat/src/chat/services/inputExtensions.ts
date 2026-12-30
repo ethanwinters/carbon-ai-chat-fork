@@ -8,6 +8,7 @@
  */
 
 import type { Extension } from '@tiptap/core';
+import type { TriggerSuggestionConfig } from '@carbon/ai-chat-components/es/components/prompt-line/src/tiptap/types.js';
 import {
   getBuildCarbonExtensionsIfLoaded,
   loadBuildCarbonExtensions,
@@ -16,6 +17,41 @@ import {
 type Builder = NonNullable<ReturnType<typeof getBuildCarbonExtensionsIfLoaded>>;
 type NormalizedConfig = Parameters<Builder>[0];
 const EMPTY_EXTENSIONS: Extension[] = [];
+
+/** Calls a host callback. A throw reaches the page as an uncaught error. */
+function reportThrow<Args extends unknown[]>(
+  callback: ((...args: Args) => void) | undefined
+) {
+  return (
+    callback &&
+    ((...args: Args) => {
+      try {
+        callback(...args);
+      } catch (error) {
+        queueMicrotask(() => {
+          throw error;
+        });
+      }
+    })
+  );
+}
+
+/**
+ * Keeps a throw from the host's `onSelect` or `onRemove` out of the editor. The
+ * editor calls both while it applies an edit, so a throw there would fail the
+ * view that made the edit and take the chat down.
+ */
+export function reportCallbackErrors(
+  config: TriggerSuggestionConfig | undefined
+): TriggerSuggestionConfig | undefined {
+  return (
+    config && {
+      ...config,
+      onSelect: reportThrow(config.onSelect),
+      onRemove: reportThrow(config.onRemove),
+    }
+  );
+}
 
 export function buildInputExtensions(
   config: NormalizedConfig,

@@ -59,6 +59,7 @@ import {
 import {
   InputExtensions,
   buildInputExtensions,
+  reportCallbackErrors,
 } from '../../services/inputExtensions';
 import { resolvePromptLineMode } from './promptLineMode';
 import { createInputImperativeHandle } from './inputImperativeHandle';
@@ -343,8 +344,8 @@ class ChatInput extends NativeChatView {
       this.extensionInputs = inputs;
       this.extensions = buildInputExtensions(
         {
-          mention: this.mention,
-          command: this.command,
+          mention: reportCallbackErrors(this.mention),
+          command: reportCallbackErrors(this.command),
           autocomplete: this.autocomplete,
           starters: this.starters,
         },
