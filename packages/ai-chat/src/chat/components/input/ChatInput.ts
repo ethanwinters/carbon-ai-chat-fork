@@ -127,6 +127,7 @@ class ChatInput extends NativeChatView {
   private trackedSlice?: boolean;
   private hasAnnouncedShortcut = false;
   private stopPending = false;
+  private focusPending = false;
   private listNavigated = false;
   private restored?: { prompt: PromptLineElement; agent: boolean };
   // A tracked draft staged before the first surface rendered (from
@@ -200,6 +201,11 @@ class ChatInput extends NativeChatView {
           if (current()) {
             this.latchRich();
           }
+        },
+        () => {
+          if (current()) {
+            this.focusOnceEnabled();
+          }
         }
       );
       this.dispatchEvent(
@@ -270,8 +276,35 @@ class ChatInput extends NativeChatView {
     });
   }
 
+  /**
+   * Keeps a focus request made while the input is drawn as disabled. The host
+   * may have just enabled it, which the next render draws, so the request lasts
+   * for this task and no longer.
+   */
+  private focusOnceEnabled() {
+    this.focusPending = true;
+    setTimeout(() => {
+      this.focusPending = false;
+    });
+  }
+
+  /** Moves the focus that {@link focusOnceEnabled} kept. */
+  private applyPendingFocus() {
+    const prompt = this.prompt;
+    if (!this.focusPending || this.inputProps.disableInput || !prompt) {
+      return;
+    }
+    this.focusPending = false;
+    void prompt.updateComplete.then(() => {
+      if (prompt === this.prompt && !prompt.disabled) {
+        prompt.focus();
+      }
+    });
+  }
+
   private retire() {
     const manager = this.lifetimeOwner?.serviceManager;
+    this.focusPending = false;
     this.lifetimeOwner = undefined;
     this.lifetime += 1;
     this.draftGeneration += 1;
@@ -415,6 +448,7 @@ class ChatInput extends NativeChatView {
         }
       });
     }
+    this.applyPendingFocus();
   }
 
   private mirrorValue() {
