@@ -383,6 +383,21 @@ class TerminationWorkflow {
     );
   }
 
+  /**
+   * Whether a stop still has work once its handlers ran: its turn runs on, or
+   * the turn settled and left a response streaming with no request behind it.
+   * Handlers that restarted the chat or let the next turn start leave it none.
+   */
+  private stopHasWork(target: StopTarget) {
+    const current = this.stopTarget();
+    return (
+      this.isStopTarget(target) ||
+      (current.generation === target.generation &&
+        !current.request &&
+        this.isAnyMessageStreaming())
+    );
+  }
+
   private stopTurn(chatShowsButton: boolean, fromButton: boolean) {
     if (this.stopping && this.isStopTarget(this.stopping.target)) {
       return this.stopping.done;
@@ -423,8 +438,7 @@ class TerminationWorkflow {
         return;
       }
     }
-    // A handler can end the turn or restart the chat; then the stop has nothing left to cancel.
-    if (!this.isStopTarget(target)) {
+    if (!this.stopHasWork(target)) {
       return;
     }
     try {
