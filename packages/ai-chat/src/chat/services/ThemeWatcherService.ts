@@ -164,28 +164,23 @@ class ThemeWatcherService {
   }
 
   /**
-   * If no theme is provided and --cds-background isn't provided, try to climb the dom until you find something.
+   * The nearest background color behind `node`, for a page that doesn't set
+   * --cds-background. It climbs as the page draws, out of each shadow root and
+   * through each slot, up to the root element.
    */
   private getBackgroundColor(node: Element): string {
-    let current: Element | ShadowRoot | null = node;
+    let current: Element | null = node;
 
     while (current) {
-      if (current instanceof ShadowRoot) {
-        current = current.host;
-        continue;
+      const color = getComputedStyle(current).backgroundColor;
+      if (color && color !== 'rgba(0, 0, 0, 0)' && color !== 'transparent') {
+        return color;
       }
-
-      // Narrow current to Element before calling getComputedStyle
-      if (current instanceof Element) {
-        const color = getComputedStyle(current).backgroundColor;
-        if (color && color !== 'rgba(0, 0, 0, 0)' && color !== 'transparent') {
-          return color;
-        }
-        current = current.parentElement;
-      } else {
-        // should never happen, but break to satisfy TS
-        break;
-      }
+      const root = current.getRootNode();
+      current =
+        current.assignedSlot ??
+        current.parentElement ??
+        (root instanceof ShadowRoot ? root.host : null);
     }
 
     return CARBON_BG_HEX.WHITE;

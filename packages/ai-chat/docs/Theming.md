@@ -4,7 +4,7 @@ title: Theming
 
 ## Overview
 
-Set the chat's Carbon theme with CSS on your page. The chat reads the Carbon `--cds-*` tokens that cascade into it, so it follows the theme your page sets. If your page sets no Carbon theme, the chat renders the white theme. It reads your page background and switches to a dark theme only when your page is dark.
+Set the chat's Carbon theme with CSS on your page. The chat reads the Carbon `--cds-*` tokens that cascade into it, so it follows the theme your page sets. If no Carbon theme reaches the chat, it uses the white theme, or a dark theme when the background behind it is dark.
 
 ## Use your page's Carbon theme
 
@@ -29,7 +29,7 @@ Add Carbon's theme tokens at the root of your page. With Sass and `@carbon/style
 
 Without the `add-component-tokens` line, `theme.theme()` skips Carbon's button tokens, so the chat's secondary and tertiary buttons keep their white-theme colors in a dark theme.
 
-Use `themes.$white`, `themes.$g10`, `themes.$g90`, or `themes.$g100`. Set the theme on `:root`, not on an element around the chat. The chat checks the page root to decide whether the theme is light or dark, so a theme set on a smaller element can leave parts of the chat in the wrong mode.
+Use `themes.$white`, `themes.$g10`, `themes.$g90`, or `themes.$g100`. Set the theme on `:root`, or on an element around the chat to theme only the chat. The chat follows the element it sits in, both for its colors and for whether the theme is light or dark.
 
 ## Override specific colors
 
