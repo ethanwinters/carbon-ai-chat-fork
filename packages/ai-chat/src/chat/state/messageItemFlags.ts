@@ -16,7 +16,10 @@
  * upsert built that the chat can't draw is marked with what it's missing.
  */
 
-import { findDrawIssues } from '../../sdk/schema/outputItemToLocalItem';
+import {
+  findDrawIssues,
+  isOnlyUpsertErrorChange,
+} from '../../sdk/schema/outputItemToLocalItem';
 import { conversationActions } from '../../sdk/store/conversationActions';
 import { SET_MESSAGE_ITEM_ANNOUNCED } from './actions';
 import { isResponse } from '../../sdk/utils/messageUtils';
@@ -38,7 +41,7 @@ type ItemFlags = ViewPartitionState['messageItemFlags'];
 const NO_FLAGS: ItemFlags = Object.freeze({});
 
 /**
- * The item plans of the message a write touched, in the states before and
+ * The item plans of the messages a write touched, in the states before and
  * after it, each planned at most once per write.
  */
 interface WritePlans {
@@ -47,21 +50,32 @@ interface WritePlans {
 }
 
 function writePlans(
-  messageID: string,
+  messageIDs: string[],
   before: ConversationState,
   after: ConversationState
 ): WritePlans {
   const planned: { before?: ItemPlan[]; after?: ItemPlan[] } = {};
   return {
     before: () =>
-      (planned.before ??= planStateMessageItems(before, [messageID])),
-    after: () => (planned.after ??= planStateMessageItems(after, [messageID])),
+      (planned.before ??= planStateMessageItems(before, messageIDs)),
+    after: () => (planned.after ??= planStateMessageItems(after, messageIDs)),
   };
 }
 
 /** The local item each item ID of a plan list draws. */
 function drawnItems(plans: readonly ItemPlan[]): Map<string, LocalMessageItem> {
   return new Map(plans.map((plan) => [plan.id, plan.local]));
+}
+
+/**
+ * Whether a write kept a local copy. Marking the item errored replaces the copy,
+ * but it's the same item, so its flags stay.
+ */
+function isSameCopy(
+  previous: LocalMessageItem | undefined,
+  next: LocalMessageItem
+): boolean {
+  return previous === next || isOnlyUpsertErrorChange(previous, next);
 }
 
 function withoutItems(flags: ItemFlags, itemIDs: readonly string[]) {
@@ -159,14 +173,32 @@ function setAnnounced(
   return { ...flags, [itemID]: announced };
 }
 
-/** Records each choice loaded history shows, after it replaced or joined the transcript. */
+/**
+ * Records each choice loaded history shows, after it replaced or joined the
+ * transcript. History that joins it can bring its own copy of a message that's
+ * already there, and that copy starts with no flags.
+ */
 function loadHistory(
   flags: ItemFlags,
+  before: ConversationState,
   after: ConversationState,
   insertsHistory: boolean,
   optionsSelected: ObjectMap<MessageRequest> = {}
 ): ItemFlags {
-  const kept = insertsHistory || !Object.keys(flags).length ? flags : NO_FLAGS;
+  const flagged = Object.keys(flags);
+  let kept = flags;
+  if (flagged.length) {
+    const messageIDs = new Set(flagged.map((id) => flags[id].messageID));
+    kept = insertsHistory
+      ? followLocalCopies(
+          flags,
+          flagged,
+          writePlans([...messageIDs], before, after),
+          // Joining history clones each kept copy but not its local ID.
+          () => true
+        )
+      : NO_FLAGS;
+  }
   const selected = Object.entries(optionsSelected);
   if (!selected.length) {
     return kept;
@@ -192,24 +224,28 @@ function loadHistory(
  * when the copy is now drawn under another item ID (such as after an item
  * was added before it), and goes when the write built a new copy or stopped
  * drawing the item.
+ * `isKept` says whether the copy now under a local ID is still the same one.
  */
 function followLocalCopies(
   flags: ItemFlags,
   flagged: readonly string[],
-  plans: WritePlans
+  plans: WritePlans,
+  isKept = isSameCopy
 ): ItemFlags {
   if (!flagged.length) {
     return flags;
   }
   const was = drawnItems(plans.before());
   const now = drawnItems(plans.after());
-  const idOfCopy = new Map(
-    Array.from(now, ([itemID, local]) => [local, itemID])
+  const drawnByLocalID = new Map(
+    Array.from(now, ([itemID, local]) => [local.ui_state.id, { itemID, local }])
   );
   const moved: [string, ItemFlags[string]][] = [];
   const changed = flagged.filter((itemID) => {
     const copy = was.get(itemID);
-    const nextID = copy && idOfCopy.get(copy);
+    const drawn = copy && drawnByLocalID.get(copy.ui_state.id);
+    const nextID =
+      drawn && isKept(copy, drawn.local) ? drawn.itemID : undefined;
     if (nextID === itemID) {
       return false;
     }
@@ -284,7 +320,7 @@ function markNewCopies(
     const localID = local.ui_state.id;
     if (
       parentID !== undefined ||
-      before.allMessageItemsByID[localID] === local
+      isSameCopy(before.allMessageItemsByID[localID], local)
     ) {
       return;
     }
@@ -328,7 +364,7 @@ function markUndrawableCopies(
       const local = after.allMessageItemsByID[localID];
       if (
         local?.fullMessageID !== messageID ||
-        before.allMessageItemsByID[localID] === local
+        isSameCopy(before.allMessageItemsByID[localID], local)
       ) {
         return;
       }
@@ -365,7 +401,7 @@ function reactToRebuild(
   after: ConversationState
 ): ItemFlags {
   const messageID = action.message.id;
-  const plans = writePlans(messageID, before, after);
+  const plans = writePlans([messageID], before, after);
   const flagged = flaggedItemsOf(flags, new Set([messageID]));
   const marked = markNewCopies(
     followLocalCopies(flags, flagged, plans),
@@ -426,6 +462,7 @@ function nextFlags(
     case conversationActions.HYDRATE_MESSAGE_HISTORY:
       return loadHistory(
         flags,
+        before,
         after,
         action.insertsHistory,
         action.optionsSelected

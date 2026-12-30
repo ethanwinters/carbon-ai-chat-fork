@@ -293,7 +293,10 @@ function addPlans(
   );
 }
 
-/** A top-level item's ID: by its stream ID, else by its position in the response. */
+/**
+ * A top-level item's ID: by its stream ID, else by its position in the response. Requests that
+ * share an ID each count as one position, so each keeps its own bubble.
+ */
 function topLevelID(
   message: Message,
   local: LocalMessageItem,
@@ -301,7 +304,7 @@ function topLevelID(
 ): string {
   const index = isResponse(message)
     ? responseIndexes(message, locals).get(local)
-    : undefined;
+    : locals.indexOf(local);
   const named = streamID(local.item);
   if (index === undefined && named) {
     return `${message.id}:s:${named}`;

@@ -44,6 +44,7 @@ import type { MessageWriteOptions } from '../../store/messageWriteTypes';
 import {
   createLocalMessageItemsForNestedMessageItems,
   findDrawIssues,
+  isOnlyUpsertErrorChange,
   outputItemToLocalItem,
 } from '../../schema/outputItemToLocalItem';
 import {
@@ -63,27 +64,6 @@ import {
 } from '../../utils/messageScans';
 import { hasDisplayableContentForItem } from '../../utils/streamingUtils';
 import { ServiceManager } from '../ServiceManager';
-
-/**
- * Whether `next` is the same version of `previous` with only its native upsert error mark
- * changed. Marking an item errored writes a new local item, but its content is unchanged.
- */
-function isOnlyUpsertErrorChange(
-  previous: LocalMessageItem | undefined,
-  next: LocalMessageItem
-): boolean {
-  if (!previous || previous.item !== next.item) {
-    return false;
-  }
-  const differs = <T extends object>(a: T, b: T, ignore: keyof T) =>
-    [...new Set([...Object.keys(a), ...Object.keys(b)] as (keyof T)[])].some(
-      (key) => key !== ignore && a[key] !== b[key]
-    );
-  return (
-    !differs(previous, next, 'ui_state') &&
-    !differs(previous.ui_state, next.ui_state, 'upsertError')
-  );
-}
 
 /**
  * Whether an upserted item counts as content for the stream-start announcement. A text
