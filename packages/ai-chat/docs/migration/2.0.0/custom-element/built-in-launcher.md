@@ -72,6 +72,8 @@ A TypeScript host that sets `launcher` in a config literal, or imports `Launcher
 
 Give the launcher an accessible name: `closedLabel` in React, `closed-label` on the element. To show an unread dot or a custom icon, set `show-unread-indicator` or `launcher-avatar-url` on `cds-aichat-launcher`.
 
+The built-in launcher also counted the human agent messages that arrived while the chat was closed. Nothing counts them for you now. To keep the number, count `human_agent:receive` events while the chat is closed, and go back to zero when it opens. The event also fires for status notes, such as when an agent joins, so skip the ones you don't want to count. Pass the count to `unread-message-count` on `cds-aichat-launcher`, and put it in `unread-label` so that screen readers announce it.
+
 View changes no longer report the launcher-click reasons, because nothing in the chat can be clicked to open it. Point your tests at your own launcher.
 
 [Launcher](../../../Launcher.md) covers the launcher, and [Floating layout](../../../Layout.md#floating-layout) shows a full floating window with its animation.
