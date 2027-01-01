@@ -17,6 +17,10 @@ items:
     kind: symbol
     change: behavior
     detection: silent
+  - key: cds-aichat--hidden
+    kind: css-class
+    change: behavior
+    detection: silent
 ---
 
 ### Who is affected
@@ -32,10 +36,13 @@ These break:
 
 A selector on the class alone, such as `.my-chat`, still matches, so sizing CSS keeps working.
 
+Importing `@carbon/ai-chat` in 1.x also added a rule to your page that shrank any element with the `cds-aichat--hidden` class to nothing. In 2.0, the class works only on the chat element. If you put it on an element of your own, that element keeps its size.
+
 ### What to do
 
 - Rename `ChatCustomElement` to `Chat`, and `ChatCustomElementProps` to `ChatProps`.
 - Rewrite CSS that goes through the wrapper to target the element itself.
+- If you use `cds-aichat--hidden` on your own element, hide it with your own CSS, such as `display: none`.
 
 A codemod can rename the two names. Fix the selectors by hand.
 
