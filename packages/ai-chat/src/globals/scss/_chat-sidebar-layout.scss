@@ -1,5 +1,5 @@
 /*
- *  Copyright IBM Corp. 2025, 2026
+ *  Copyright IBM Corp. 2025, 2027
  *
  *  This source code is licensed under the Apache-2.0 license found in the
  *  LICENSE file in the root directory of this source tree.
@@ -28,7 +28,7 @@
  *
  * Custom properties (override to customize):
  * - --cds-aichat-sidebar-width             — panel width (default 360px)
- * - --cds-aichat-sidebar-inset-block-start — host header offset (default 0)
+ * - --cds-aichat-sidebar-inset-block-start — host header offset, with a unit (default 0px)
  * - --cds-aichat-sidebar-z-index           — stacking order (default 9999)
  */
 
@@ -38,7 +38,8 @@
 
 // Sidebar layout variables (only used in this file)
 $sidebar-width: get-var('sidebar-width', 360px);
-$sidebar-inset-block-start: get-var('sidebar-inset-block-start', 0);
+// Keep the unit: calc() rejects a unitless 0, and the panel is then only as tall as its content.
+$sidebar-inset-block-start: get-var('sidebar-inset-block-start', 0px);
 $sidebar-z-index: get-var('sidebar-z-index', 9999);
 
 // Distance the panel is parked off-screen: its own width plus a small gap so
