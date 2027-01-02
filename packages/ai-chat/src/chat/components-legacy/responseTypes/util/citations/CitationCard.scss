@@ -1,5 +1,5 @@
 /* 
- *  Copyright IBM Corp. 2025, 2026
+ *  Copyright IBM Corp. 2025, 2027
  *  
  *  This source code is licensed under the Apache-2.0 license found in the
  *  LICENSE file in the root directory of this source tree.
@@ -8,9 +8,14 @@
 @use '@carbon/layout';
 @use '@carbon/styles/scss/theme';
 @use '@carbon/styles/scss/type';
+@use '@carbon/styles/scss/utilities/focus-outline';
 
 .cds-aichat--citation-card {
   display: block;
+  // Without a URL this is the card element itself, with padding and a border.
+  box-sizing: border-box;
+  // Fill the slide, whose height is the shortest card's.
+  block-size: 100%;
   inline-size: 100%;
 }
 
@@ -39,6 +44,9 @@
     }
 
     &:focus {
+      // High contrast modes drop the card's shadow and keep this.
+      @include focus-outline.focus-outline('outline');
+
       text-decoration: none;
 
       cds-aichat-card {
@@ -94,6 +102,8 @@
 
 .cds-aichat--citation-card-footer {
   display: flex;
+  // Or the padding takes up the height below, in a card that is border-box.
+  box-sizing: content-box;
   justify-content: space-between;
   color: theme.$link-primary;
   // Hold the label row's height even when the card shows no label. The

@@ -1,5 +1,5 @@
 /*
- *  Copyright IBM Corp. 2026
+ *  Copyright IBM Corp. 2026, 2027
  *
  *  This source code is licensed under the Apache-2.0 license found in the
  *  LICENSE file in the root directory of this source tree.
@@ -185,9 +185,8 @@ function clickNext(carousel: HTMLElement) {
   });
 }
 
-// The carousel marks every slide but the visible one inert. It also adds a
-// `carousel__view-active` class, but React rewrites a card's class when its
-// selection changes, which drops that class.
+// The carousel numbers its slides and marks every one but the visible one
+// inert.
 function slideOf(title: string) {
   return screen.getByText(title).closest('[data-index]');
 }

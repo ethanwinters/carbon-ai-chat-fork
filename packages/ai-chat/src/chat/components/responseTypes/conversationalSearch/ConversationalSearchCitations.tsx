@@ -1,5 +1,5 @@
 /*
- *  Copyright IBM Corp. 2026
+ *  Copyright IBM Corp. 2026, 2027
  *
  *  This source code is licensed under the Apache-2.0 license found in the
  *  LICENSE file in the root directory of this source tree.
@@ -53,13 +53,16 @@ export default function ConversationalSearchCitations({
       }>
       <div>
         {citations?.map((citation, index) => (
-          <CitationCard
-            key={index}
-            citation={citation}
-            isSelected={index === selectedCitationIndex}
-            onSelectCitation={() => onSelectCitation(index)}
-            relatedSearchResult={searchResults?.[citation.search_result_idx]}
-          />
+          // The carousel keeps its state in classes on its direct children.
+          // A card rewrites its own class, or its whole element, as it changes.
+          <div key={index}>
+            <CitationCard
+              citation={citation}
+              isSelected={index === selectedCitationIndex}
+              onSelectCitation={() => onSelectCitation(index)}
+              relatedSearchResult={searchResults?.[citation.search_result_idx]}
+            />
+          </div>
         ))}
       </div>
     </Carousel>
