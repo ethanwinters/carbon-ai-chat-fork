@@ -1,5 +1,5 @@
 /*
- *  Copyright IBM Corp. 2025, 2026
+ *  Copyright IBM Corp. 2025, 2027
  *
  *  This source code is licensed under the Apache-2.0 license found in the
  *  LICENSE file in the root directory of this source tree.
@@ -652,6 +652,9 @@ function resetPanels(
     viewSourcePanelState: { ...DEFAULT_CITATION_PANEL_STATE },
     customPanelState: { ...DEFAULT_CUSTOM_PANEL_STATE },
     workspacePanelState: { ...DEFAULT_WORKSPACE_PANEL_STATE },
+    // Only closes, so the panel keeps its frame while it slides out. Its close
+    // handler then clears the item.
+    responsePanelState: { ...state.responsePanelState, isOpen: false },
     catastrophicErrorType: null,
     catastrophicErrorPanelState: { isOpen: false },
   };
