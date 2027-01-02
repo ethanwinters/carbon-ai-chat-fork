@@ -1,5 +1,5 @@
 /*
- *  Copyright IBM Corp. 2025, 2026
+ *  Copyright IBM Corp. 2025, 2027
  *
  *  This source code is licensed under the Apache-2.0 license found in the
  *  LICENSE file in the root directory of this source tree.
@@ -10,6 +10,8 @@
 /**
  * This file takes history store data and transforms it to the schema we use in the Redux messages array.
  */
+
+import cloneDeep from 'lodash-es/cloneDeep.js';
 
 import { ServiceManager } from '../services/ServiceManager';
 import { DEFAULT_CHAT_MESSAGES_STATE } from '../store/reducerUtils';
@@ -25,7 +27,7 @@ import ObjectMap from '../../types/utilities/ObjectMap';
 import { HistoryItem, HistoryNote } from '../../types/messaging/History';
 import { FileStatusValue } from '../utils/constants';
 import { findLast } from '../utils/lang/arrayUtils';
-import { deepFreeze } from '../utils/lang/objectUtils';
+import { deepFreeze, deepFreezeCopy } from '../utils/lang/objectUtils';
 import {
   addDefaultsToMessage,
   isDateResponseType,
@@ -239,6 +241,9 @@ async function notesToMessages(
     return;
   }
 
+  // The host's message behind each copy the chat made.
+  const copiedFrom = new Map<Message, Message>();
+
   // Find all the messages from history.
   notes.forEach((note) => {
     const sessionHistory = (note as HistoryNote).body;
@@ -250,7 +255,12 @@ async function notesToMessages(
         !isEventRequest(message) &&
         (isRequest(message) || isResponse(message))
       ) {
-        addMessage(message, loadingState, historyItem);
+        let loaded = message;
+        if (isReadOnly(message)) {
+          loaded = cloneDeep(message);
+          copiedFrom.set(loaded, message);
+        }
+        addMessage(loaded, loadingState, historyItem);
       }
     };
 
@@ -301,13 +311,30 @@ async function notesToMessages(
   };
   await serviceManager.eventBus.fire(beginEvent, serviceManager.instance);
 
-  // The message is not allowed to be modified so freeze it.
-  allMessages.forEach(deepFreeze);
+  // The message is not allowed to be modified so freeze it. A copy still shares values such as functions with the
+  // host's message, and those stay as the host made them.
+  allMessages.forEach((message) => {
+    const original = copiedFrom.get(message);
+    if (original) {
+      deepFreezeCopy(message, original);
+    } else {
+      deepFreeze(message);
+    }
+  });
 
   // Fire the event that says we're done loading from history.
   await serviceManager.eventBus.fire(
     { type: BusEventType.HISTORY_END, messages: allMessages },
     serviceManager.instance
+  );
+}
+
+/**
+ * Whether the host froze the message, or a field of it that the chat writes its own values to.
+ */
+function isReadOnly(message: Message) {
+  return [message, message.history, message.ui_state_internal].some(
+    (part) => part && Object.isFrozen(part)
   );
 }
 

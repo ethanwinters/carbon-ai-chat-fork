@@ -1,5 +1,5 @@
 /*
- *  Copyright IBM Corp. 2025, 2026
+ *  Copyright IBM Corp. 2025, 2027
  *
  *  This source code is licensed under the Apache-2.0 license found in the
  *  LICENSE file in the root directory of this source tree.
@@ -67,6 +67,9 @@ export interface PublicConfigMessaging extends ChatSDKConfigMessaging<ChatInstan
    * this function is defined, it will be used instead of any other mechanism for fetching history.
    *
    * If this function is mutated after it was initially called, the chat does not re-call it.
+   *
+   * The chat writes its defaults onto each item's message and then freezes it, so don't change the object afterward.
+   * If a message is already frozen, the chat copies it first and stores the copy.
    */
   customLoadHistory?: (instance: ChatInstance) => Promise<HistoryItem[]>;
 
